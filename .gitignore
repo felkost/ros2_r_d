@@ -1,0 +1,14 @@
+# All Markdown files except the root README
+*.md
+!/README.md
+
+# colcon build artifacts
+/build/
+/install/
+/log/
+
+# Python / editor
+__pycache__/
+*.pyc
+.vscode/
+.idea/
