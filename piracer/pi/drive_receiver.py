@@ -3,7 +3,7 @@
 Run it over SSH, so no network port is opened on the robot:
     ssh -t <user>@<robot> '~/Robot/robot_env/bin/python ~/Robot/drive_receiver.py'
 
-Both values are -1.0 to 1.0. The motors stop when no valid line comes for TIMEOUT
+Both values are -1.0 to 1.0, reduced to the limits below. The motors stop when no valid line comes for TIMEOUT
 seconds, when a line is invalid, and when the link or this program ends. The program
 ends after GIVE_UP seconds of silence: a dropped SSH session can stay open for hours,
 and its receiver would fight the next one.
@@ -20,6 +20,10 @@ TIMEOUT = 0.5  # seconds without a command before the motors stop
 GIVE_UP = 5.0  # seconds without a command before the program ends
 MAX_THROTTLE = 0.2  # raise only after tests on the ground
 
+# The steering servo burns out when it keeps pushing against the end stop.
+# ponytail: 0.5 moved freely in the tests, the real end stop is not measured.
+MAX_STEERING = 0.5
+
 
 def parse(line):
     """Return (steering, throttle), or None if the line is not a valid command."""
@@ -29,7 +33,7 @@ def parse(line):
         return None
     if not (math.isfinite(steering) and math.isfinite(throttle)):
         return None
-    return (max(-1.0, min(1.0, steering)),
+    return (max(-MAX_STEERING, min(MAX_STEERING, steering)),
             max(-MAX_THROTTLE, min(MAX_THROTTLE, throttle)))
 
 
@@ -58,6 +62,7 @@ def drive(car, lines):
                 line = lines.get()  # after a delay only the newest command counts
         except queue.Empty:
             car.set_throttle_percent(0.0)
+            car.set_steering_percent(0.0)  # do not hold a turn without commands
             silence += TIMEOUT
             continue
         silence = 0.0

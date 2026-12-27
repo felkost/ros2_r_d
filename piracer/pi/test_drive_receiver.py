@@ -40,7 +40,8 @@ def throttles(output):
 
 
 assert receiver.parse("0.5 0.1") == (0.5, 0.1)
-assert receiver.parse("-3 9") == (-1.0, receiver.MAX_THROTTLE)
+assert receiver.parse("-3 9") == (-receiver.MAX_STEERING, receiver.MAX_THROTTLE)
+assert receiver.parse("1 0") == (receiver.MAX_STEERING, 0.0)
 assert receiver.parse("0 -9") == (0.0, -receiver.MAX_THROTTLE)
 for bad in ("", "1", "1 2 3", "a b", "nan 0.1", "0 inf"):
     assert receiver.parse(bad) is None, bad
@@ -63,7 +64,7 @@ assert receiver.stop(Flaky())
 with tempfile.TemporaryDirectory() as folder:
     # Silence stops the motors although the link stays open.
     process = start(folder)
-    send(process, "0 0.1\n")
+    send(process, "0.4 0.1\n")
     time.sleep(1.2)
     send(process, "0 0.1\nbroken\n")
     time.sleep(0.2)
@@ -71,6 +72,7 @@ with tempfile.TemporaryDirectory() as folder:
     values = throttles(output)
     assert values[0][0] == 0.1 and values[1][0] == 0.0, output
     assert 0.4 < values[1][1] - values[0][1] < 0.7, output
+    assert "S 0.4\nT 0.1" in output and output.split("T 0.0", 1)[1].splitlines()[1] == "S 0.0", output
     assert values[-1][0] == 0.0 and output.strip().endswith("stopped"), output
 
     # A closed link stops the motors at once.

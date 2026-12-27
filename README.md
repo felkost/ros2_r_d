@@ -24,5 +24,5 @@ python piracer/laptop/bridge.py <user>@<robot> ubuntu@<server> <path to the serv
 ```
 
 The motors stop after 0.5 s without a command. Test with the wheels off the ground first.
-Wheelbase, steering angle and speed in `bridge.py` are estimates: measure them on your car.
+The constants in `bridge.py` were measured on one car: measure yours.
 Never commit keys, passwords or real addresses.

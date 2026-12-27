@@ -15,10 +15,12 @@ from robot_link import PERIOD, RobotLink
 
 MAX_AGE = 0.5  # seconds; an older /cmd_vel means stop
 
-# NOT MEASURED YET, replace after the tests on the ground.
-WHEELBASE = 0.17  # m
-MAX_STEER = 0.45  # rad, angle of the front wheels at steering 1.0
-THROTTLE_PER_MPS = 0.5  # throttle for 1 m/s
+# Measured on this car, on the floor, 2026-12-27. Another car, floor or battery level differs.
+WHEELBASE = 0.145  # m
+STEER_GAIN = 0.397  # rad of wheel angle per 1.0 of steering
+STEER_OFFSET = 0.018  # rad, the wheels point about this much left at steering 0; runs scatter by 0.01
+THROTTLE_START = 0.047  # throttle lost before the car moves
+THROTTLE_PER_MPS = 0.388  # throttle for each m/s above that, forward and backward
 
 # -i reads .bashrc, so the node gets the same ROS_DOMAIN_ID and RMW as the user's terminals.
 REMOTE = 'bash -ic "source ~/ros2_r_d/install/setup.bash && exec ros2 run robot_control cmd_vel_out"'
@@ -28,8 +30,9 @@ def to_car(v, w):
     """Convert m/s and rad/s to (steering, throttle). Positive steering is left, as in ROS."""
     if abs(v) < 0.01:
         return 0.0, 0.0  # a car cannot turn in place
-    steering = math.atan(WHEELBASE * w / v) / MAX_STEER
-    return max(-1.0, min(1.0, steering)), max(-1.0, min(1.0, v * THROTTLE_PER_MPS))
+    steering = (math.atan(WHEELBASE * w / v) - STEER_OFFSET) / STEER_GAIN
+    throttle = math.copysign(THROTTLE_START + THROTTLE_PER_MPS * abs(v), v)
+    return max(-1.0, min(1.0, steering)), max(-1.0, min(1.0, throttle))
 
 
 def parse(line):
@@ -86,7 +89,10 @@ def main():
     if len(sys.argv) != 4:
         sys.exit(__doc__)
     print("Connecting to the server...", flush=True)
-    ros = RosLink(sys.argv[2], sys.argv[3])  # first, because the robot gives up after 5 s of silence
+    try:
+        ros = RosLink(sys.argv[2], sys.argv[3])  # first, because the robot gives up after 5 s of silence
+    except ConnectionError as error:
+        sys.exit(str(error))
     try:
         print("Connecting to the robot...", flush=True)
         robot = RobotLink(sys.argv[1])

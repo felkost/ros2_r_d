@@ -5,10 +5,12 @@ import sys
 import bridge
 
 assert bridge.to_car(0.0, 1.0) == (0.0, 0.0)
-left, forward = bridge.to_car(0.3, 0.5)
-assert 0 < left < 1 and math.isclose(forward, 0.15)
-assert bridge.to_car(0.3, -0.5)[0] == -left
-assert bridge.to_car(-0.3, 0.5)[0] == -left  # backwards the wheels turn the other way
+# The runs on the floor (their steering scatters by about 0.03): speed (m/s), turning radius (m, left is positive) -> steering, throttle.
+for v, radius, steering, throttle in ((0.265, 0.648, 0.5, 0.15), (0.265, -0.813, -0.5, 0.15), (0.394, 1e9, -0.054, 0.2)):
+    result = bridge.to_car(v, v / radius)
+    assert math.isclose(result[0], steering, abs_tol=0.02) and math.isclose(result[1], throttle, abs_tol=0.002), result
+# Backwards the same turn rate needs the wheels on the other side.
+assert bridge.to_car(-0.3, 0.5) == (bridge.to_car(0.3, -0.5)[0], -bridge.to_car(0.3, 0.5)[1])
 assert bridge.to_car(0.02, 9.0)[0] == 1.0
 for bad in (b"", b"hello", b"nan 0", b"1", b"1 2 3"):
     assert bridge.parse(bad) is None
