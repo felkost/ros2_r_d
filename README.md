@@ -110,7 +110,7 @@ Server                              Laptop                   Robot
 - [x] Stop the motors automatically when the connection is lost
 - [x] Match the speed and the steering to measurements on the floor
 - [x] Calibrate the camera: find the distance to a point on the floor from its row in the picture
-- [ ] Homework 1: ask the robot for a camera measurement over topics and a service (written and tested with stand-ins, not yet run on ROS 2 or on the robot)
+- [x] Homework 1: ask the robot for a camera measurement over topics and a service, run on ROS 2 (AWS) with the real robot
 - [ ] Robot model (URDF)
 - [ ] Navigation
 
