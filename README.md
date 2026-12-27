@@ -1,28 +1,109 @@
-# ros2_r_d
+# ROS 2 indoor robot (PiRacer)
 
-ROS 2 indoor robot R&D workspace.
+This is a learning project. Its goal is to control a small robot car indoors with ROS 2 (Robot Operating System 2).
 
-## Layout
+The robot is too small to run everything itself, so the work is shared between three computers. ROS 2 runs on a cloud server, and a laptop passes the commands to the robot.
 
-- `src/robot_description` - URDF/robot model
-- `src/robot_control` - motion control nodes
-- `src/robot_navigation` - navigation
-- `piracer/laptop`, `piracer/pi` - programs for the laptop and the robot, which have no ROS 2
-- `build/`, `install/`, `log/` - colcon output (git-ignored)
-- `.claude/` - agents and skills for AI-assisted work
+## What the project uses
 
-## PiRacer bridge
+| Part | Used here | Its job |
+|---|---|---|
+| Robot | Waveshare PiRacer Standard, Raspberry Pi 4B, camera | Turns the motors and the steering |
+| Laptop | Windows 10, Python 3, SSH client | Connects the server and the robot |
+| Server | AWS EC2, Ubuntu 24.04, ROS 2 Jazzy | Runs ROS 2 and sends the drive commands |
+| Network | Phone hotspot | Gives internet and connects the laptop with the robot |
 
-`/cmd_vel` on the ROS 2 server -> laptop -> PiRacer Standard, over SSH only.
+ROS 2 is installed only on the server. The laptop and the robot do not need it.
 
-- Server: Ubuntu 24.04 with ROS 2 Jazzy; clone to `~/ros2_r_d`, then `colcon build`.
-- Laptop: any OS with Python 3 and an SSH client; no extra Python packages.
-- Robot: `piracer-py` in `~/Robot/robot_env`; copy `piracer/pi/drive_receiver.py` to `~/Robot`.
+## How the parts are connected
 
-```bash
-python piracer/laptop/bridge.py <user>@<robot> ubuntu@<server> <path to the server key>
+```text
+Server (ROS 2)              Laptop                Robot
+/cmd_vel topic
+     |
+cmd_vel_out node  --SSH-->  bridge.py  --SSH-->  drive_receiver.py --> motors
 ```
 
-The motors stop after 0.5 s without a command. Test with the wheels off the ground first.
-The constants in `bridge.py` were measured on one car: measure yours.
-Never commit keys, passwords or real addresses.
+1. A ROS 2 program publishes the speed of the robot to the `/cmd_vel` topic.
+2. The `cmd_vel_out` node reads this topic and prints the values.
+3. `bridge.py` on the laptop changes the speed (m/s and rad/s) into steering and throttle.
+4. `drive_receiver.py` on the robot moves the motors.
+
+The laptop opens both SSH connections. The robot needs no open port to the internet.
+
+## Install (once)
+
+**Server.** Install ROS 2 Jazzy and `colcon` first. The folder must be `~/ros2_r_d`, because the bridge looks for it there.
+
+```bash
+git clone https://github.com/felkost/ros2_r_d.git ~/ros2_r_d
+cd ~/ros2_r_d
+source /opt/ros/jazzy/setup.bash
+colcon build --symlink-install
+```
+
+**Laptop.** Install Python 3 and an SSH client, and clone this repository. No extra Python packages are needed.
+
+**Robot.** The `piracer-py` library must be installed in `~/Robot/robot_env`. Then copy the receiver from the laptop:
+
+```bash
+scp piracer/pi/drive_receiver.py <user>@<robot>:Robot/
+```
+
+## Run
+
+Replace the words in `< >` with your own values. **For the first test, lift the wheels off the ground.**
+
+1. **Robot:** stop the gamepad program, because only one program may control the motors.
+
+   ```bash
+   sudo systemctl stop shanwan.service
+   ```
+
+2. **Laptop:** start the bridge in the project folder. Wait for the message `Bridge works`.
+
+   ```bash
+   python piracer/laptop/bridge.py <user>@<robot> ubuntu@<server> <path to the server key>
+   ```
+
+3. **Server:** drive forward at 0.3 m/s for 5 seconds.
+
+   ```bash
+   source ~/ros2_r_d/install/setup.bash
+   ros2 topic pub -r 10 -t 50 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3}}"
+   ```
+
+4. **To finish:** press `Ctrl+C` in the bridge window, run `sudo poweroff` on the robot, and stop the server in the AWS console. A running server costs money.
+
+## Safety
+
+- The motors stop after 0.5 seconds without a command, for example when the Wi-Fi connection is lost.
+- The robot limits the throttle to 0.2 and the steering to 0.5. The steering motor can burn out if it pushes against its end position.
+- Keep one hand near the power switch. If the Raspberry Pi freezes, only this switch stops the motors.
+
+## What is done
+
+- [x] Drive the robot from ROS 2 through the `/cmd_vel` topic
+- [x] Stop the motors automatically when the connection is lost
+- [x] Match the speed and the steering to measurements on the floor
+- [x] Calibrate the camera: find the distance to a point on the floor from its row in the picture
+- [ ] Robot model (URDF)
+- [ ] Navigation
+
+## Folders
+
+| Folder | Content |
+|---|---|
+| `src/robot_control` | ROS 2 package with the `cmd_vel_out` node |
+| `src/robot_description` | Robot model, empty for now |
+| `src/robot_navigation` | Navigation, empty for now |
+| `piracer/laptop` | Laptop programs: bridge, direct control without ROS 2, camera calibration |
+| `piracer/pi` | Robot program: motor control |
+
+Files with the name `test_*.py` are tests. Example: `python piracer/laptop/test_bridge.py`.
+
+The numbers in `bridge.py` and `camera_calibration.py` were measured on one car. Measure your own car before you use them.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
