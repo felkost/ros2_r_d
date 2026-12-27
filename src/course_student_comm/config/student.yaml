@@ -1,0 +1,4 @@
+student_command_publisher:
+  ros__parameters:
+    robot_name: piracer
+    period: 1.0

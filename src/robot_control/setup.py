@@ -14,11 +14,12 @@ setup(
     zip_safe=True,
     maintainer="felkost",
     maintainer_email="felkost@users.noreply.github.com",
-    description="Motion control nodes for the PiRacer robot",
+    description="Motion and status nodes for the PiRacer robot",
     license="MIT",
     entry_points={
         "console_scripts": [
             "cmd_vel_out = robot_control.cmd_vel_out:main",
+            "piracer_status_gateway = robot_control.piracer_status_gateway:main",
         ],
     },
 )

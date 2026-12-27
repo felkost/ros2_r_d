@@ -1,0 +1,5 @@
+course_student_comm
+
+Based on the starter package of homework 1 of the course "ROS 2 indoor navigation"
+(Apache License 2.0, see LICENSE). Changed: the three TODOs are implemented, the state is
+tied to the answer of a real PiRacer, and messages.py and tests were added.

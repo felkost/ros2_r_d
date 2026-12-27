@@ -75,6 +75,29 @@ Replace the words in `< >` with your own values. **For the first test, lift the 
 
 4. **To finish:** press `Ctrl+C` in the bridge window, run `sudo poweroff` on the robot, and stop the server in the AWS console. A running server costs money.
 
+## Homework 1: the state of the robot
+
+Turning the service on makes a node on the server ask the robot for a new camera frame once per period. The size, mean brightness and time of the frame come back in `/student_state`. No motor is used.
+
+```text
+Server                              Laptop                   Robot
+/student_command  --> gateway --SSH--> status_bridge.py --SSH--> status_receiver.py --> camera
+/student_state    <-- subscriber <-- /piracer/status
+```
+
+1. **Once:** copy the camera program: `scp piracer/pi/status_receiver.py <user>@<robot>:Robot/`
+2. **Server:** `cd ~/ros2_r_d && git pull && colcon build --packages-select robot_control course_student_comm --symlink-install`
+3. **Laptop:** `python piracer/laptop/status_bridge.py --aws-host ubuntu@<server> --aws-key <key> --robot-host <user>@<robot>` and wait for `Bridge ready`.
+4. **Server:** `source install/setup.bash && ros2 launch course_student_comm student_communication.launch.py`
+5. **Second server window:**
+
+   ```bash
+   ros2 service call /student_set_running example_interfaces/srv/SetBool '{data: true}'
+   ros2 topic echo --full-length /student_state std_msgs/msg/String
+   ```
+
+`bash src/course_student_comm/test/smoke_aws.sh` checks the package on the server without the robot.
+
 ## Safety
 
 - The motors stop after 0.5 seconds without a command, for example when the Wi-Fi connection is lost.
@@ -87,6 +110,7 @@ Replace the words in `< >` with your own values. **For the first test, lift the 
 - [x] Stop the motors automatically when the connection is lost
 - [x] Match the speed and the steering to measurements on the floor
 - [x] Calibrate the camera: find the distance to a point on the floor from its row in the picture
+- [ ] Homework 1: ask the robot for a camera measurement over topics and a service (written and tested with stand-ins, not yet run on ROS 2 or on the robot)
 - [ ] Robot model (URDF)
 - [ ] Navigation
 
@@ -94,11 +118,12 @@ Replace the words in `< >` with your own values. **For the first test, lift the 
 
 | Folder | Content |
 |---|---|
-| `src/robot_control` | ROS 2 package with the `cmd_vel_out` node |
+| `src/robot_control` | ROS 2 package with the `cmd_vel_out` and `piracer_status_gateway` nodes |
+| `src/course_student_comm` | Homework 1: publisher, subscriber, start/stop service, YAML |
 | `src/robot_description` | Robot model, empty for now |
 | `src/robot_navigation` | Navigation, empty for now |
-| `piracer/laptop` | Laptop programs: bridge, direct control without ROS 2, camera calibration |
-| `piracer/pi` | Robot program: motor control |
+| `piracer/laptop` | Laptop programs: drive bridge, status bridge, direct control without ROS 2, camera calibration |
+| `piracer/pi` | Robot programs: motor control, camera measurement |
 
 Files with the name `test_*.py` are tests. Example: `python piracer/laptop/test_bridge.py`.
 
